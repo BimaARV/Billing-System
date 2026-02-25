@@ -1,0 +1,9 @@
+.env
+vendor/
+node_modules/
+src/public/uploads/payment-proofs/*
+!src/public/uploads/payment-proofs/.gitkeep
+src/logs/*
+!src/logs/.gitkeep
+*.log
+.DS_Store

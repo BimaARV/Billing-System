@@ -1,0 +1,10 @@
+.git
+.gitignore
+README.md
+INSTALL.md
+*.md
+.env
+node_modules
+vendor
+src/logs
+src/public/uploads/payment-proofs

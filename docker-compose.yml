@@ -1,0 +1,122 @@
+version: "3.8"
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: billing_web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src:/var/www/html
+      - vendor_data:/var/www/html/vendor
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASS=${DB_PASS}
+      - APP_NAME=${APP_NAME}
+      - APP_URL=${APP_URL}
+      - APP_ENV=${APP_ENV}
+      - EMAIL_HOST=${EMAIL_HOST}
+      - EMAIL_PORT=${EMAIL_PORT}
+      - EMAIL_USERNAME=${EMAIL_USERNAME}
+      - EMAIL_PASSWORD=${EMAIL_PASSWORD}
+      - EMAIL_FROM=${EMAIL_FROM}
+      - WAHA_API_URL=${WAHA_API_URL}
+      - WAHA_API_KEY=${WAHA_API_KEY}
+      - WAHA_SESSION=${WAHA_SESSION}
+      - UPLOAD_MAX_SIZE=${UPLOAD_MAX_SIZE}
+      - SESSION_LIFETIME=${SESSION_LIFETIME}
+      - SESSION_NAME=${SESSION_NAME}
+      - BANK_BNI_NUMBER=${BANK_BNI_NUMBER}
+      - BANK_BNI_NAME=${BANK_BNI_NAME}
+      - BANK_JAGO_NUMBER=${BANK_JAGO_NUMBER}
+      - BANK_JAGO_NAME=${BANK_JAGO_NAME}
+    depends_on:
+      db:
+        condition: service_healthy
+      waha:
+        condition: service_started
+    networks:
+      - tunls
+
+  db:
+    image: mysql:8.0
+    container_name: billing_db
+    restart: unless-stopped
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASS}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "3306:3306"
+    networks:
+      - tunls
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h localhost -u root --password=$$MYSQL_ROOT_PASSWORD 2>/dev/null || exit 1",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  # WAHA - WhatsApp HTTP API (Self Hosted)
+  # Dashboard: http://localhost:3000/dashboard
+  waha:
+    image: devlikeapro/waha
+    container_name: billing_waha
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # === CREDENTIALS TETAP - tidak berubah saat restart ===
+      - WAHA_API_KEY=${WAHA_API_KEY}
+      - WAHA_DASHBOARD_USERNAME=${WAHA_DASHBOARD_USERNAME}
+      - WAHA_DASHBOARD_PASSWORD=${WAHA_DASHBOARD_PASSWORD}
+      - WHATSAPP_SWAGGER_USERNAME=${WAHA_DASHBOARD_USERNAME}
+      - WHATSAPP_SWAGGER_PASSWORD=${WAHA_DASHBOARD_PASSWORD}
+      # === Engine & Config ===
+      - WHATSAPP_DEFAULT_ENGINE=WEBJS
+      - WAHA_LOG_LEVEL=info
+      # Auto-start session saat container mulai
+      - WHATSAPP_START_SESSION=default
+    volumes:
+      - waha_data:/app/.sessions
+    networks:
+      - tunls
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: billing_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS}
+    ports:
+      - "8081:80"
+    depends_on:
+      - db
+    networks:
+      - tunls
+
+volumes:
+  db_data:
+  vendor_data:
+  waha_data:
+
+networks:
+  tunls:
+    external: true

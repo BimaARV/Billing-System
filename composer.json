@@ -1,0 +1,16 @@
+{
+    "name": "billing/system",
+    "description": "Billing & Invoice Management System",
+    "type": "project",
+    "require": {
+        "phpmailer/phpmailer": "^6.9"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}
